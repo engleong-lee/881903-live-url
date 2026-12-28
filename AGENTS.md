@@ -25,6 +25,7 @@ Guidance for automated agents working in this repo.
 ### Run Server
 - Local dev server: `bun run server`
 - Radio relay (needs ffmpeg): `GET /radio/{903,881}.{mp3,aac}`
+- Station logos: `GET /logo/{903,881}.png` (static PNGs in `src/assets/`, rendered from the stations' own official SVG logos at `881903.com/static/img/`; these are trademarked station logos, not freely licensed)
 
 ### Lint / Typecheck
 - TypeScript lint (typecheck): `bun run lint:ts`
@@ -93,6 +94,29 @@ To install skills (example):
 ### Caching
 - Server caches stream URLs for 10 minutes.
 - Avoid spawning multiple browsers by honoring the inflight cache.
+
+## Mac Mini Deployment
+
+Runs permanently as a per-user launchd LaunchAgent, exposed on the LAN and publicly via Tailscale Funnel.
+
+- Repo location: `~/research/881903-live-url`
+- Plist: `~/Library/LaunchAgents/com.881903.radio.plist` (Label `com.881903.radio`, runs `bun run src/server.ts`, PORT=3000)
+- Logs: `~/Library/Logs/881903-radio.log`
+- LAN: `http://<mac-mini-lan-ip>:3000/radio/{903,881}.{mp3,aac}`
+- Public (Tailscale Funnel): `https://ellee.tail89ce4d.ts.net/radio/{903,881}.{mp3,aac}`
+
+Commands:
+- Logs: `tail -f ~/Library/Logs/881903-radio.log`
+- Restart: `launchctl kickstart -k gui/$(id -u)/com.881903.radio`
+- Stop: `launchctl bootout gui/$(id -u)/com.881903.radio`
+- Update: `cd ~/research/881903-live-url && git pull && bun install && launchctl kickstart -k gui/$(id -u)/com.881903.radio`
+- Funnel status: `tailscale funnel status`
+- Funnel off: `tailscale funnel --https=443 off`
+
+Notes:
+- The LaunchAgent only starts after a GUI login to this account (`autorestart` is enabled, but the Mac still needs one manual login after a reboot/power-failure restart — automatic login was intentionally left off).
+- System sleep is disabled (`pmset -a sleep 0`) so the relay stays reachable at all times.
+- Each Funnel listener costs ~128 kbps of upload bandwidth and spawns one `ffmpeg` process on the Mac mini.
 
 ## Repo Notes
 - Stream URLs are tokenized and expire; always fetch a fresh URL when cache is stale.

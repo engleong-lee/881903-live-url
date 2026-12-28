@@ -3,6 +3,7 @@ import { getStreamUrlCached } from "./cache.js";
 import { type Channel } from "./stream-utils.js";
 import { renderHomePage } from "./home.js";
 import { radioResponse, type RadioFormat } from "./radio.js";
+import { logoResponse } from "./logo.js";
 
 const DEFAULT_PORT = 3000;
 
@@ -14,6 +15,11 @@ const parseChannel = (pathname: string): Channel | null => {
 const parseRadio = (pathname: string): { channel: Channel; format: RadioFormat } | null => {
   const match = pathname.match(/^\/radio\/(903|881)\.(aac|mp3)$/);
   return match ? { channel: match[1] as Channel, format: match[2] as RadioFormat } : null;
+};
+
+const parseLogo = (pathname: string): Channel | null => {
+  const match = pathname.match(/^\/logo\/(903|881)\.png$/);
+  return match ? (match[1] as Channel) : null;
 };
 
 const getPort = () => {
@@ -76,6 +82,11 @@ const handleRequest = async (request: Request) => {
   const radio = parseRadio(url.pathname);
   if (radio) {
     return radioResponse(request, radio.channel, radio.format);
+  }
+
+  const logoChannel = parseLogo(url.pathname);
+  if (logoChannel) {
+    return logoResponse(logoChannel);
   }
 
   if (channel) {
