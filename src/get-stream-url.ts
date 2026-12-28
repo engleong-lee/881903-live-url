@@ -74,8 +74,7 @@ const playStream = async (
   refererUrl: string
 ) => {
   const userAgent = await page.evaluate(() => navigator.userAgent);
-  const streamOrigin = new URL(m3u8Url).origin;
-  const cookies = await page.context().cookies(streamOrigin);
+  const cookies = await page.context().cookies(m3u8Url);
   const cookieHeader = buildCookieHeader(cookies);
   const headers = [
     `Referer: ${refererUrl}`,
