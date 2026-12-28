@@ -4,6 +4,25 @@ import { extractLiveJsUrl, extractM3u8Url, LIVE_URLS, type Channel } from "./str
 export type StreamFetchResult = {
   url: string;
   fetchedAtMs: number;
+  userAgent: string;
+  referer: string;
+  cookie: string;
+};
+
+const buildResult = async (
+  page: import("playwright-core").Page,
+  url: string,
+  referer: string
+): Promise<StreamFetchResult> => {
+  const userAgent = await page.evaluate(() => navigator.userAgent);
+  const cookies = await page.context().cookies(url);
+  return {
+    url,
+    fetchedAtMs: Date.now(),
+    userAgent,
+    referer,
+    cookie: cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ")
+  };
 };
 
 // Serialize browser launches so concurrent invocations don't race on the
@@ -104,10 +123,7 @@ export const fetchStreamUrl = async (channel: Channel): Promise<StreamFetchResul
 
     try {
       const m3u8Response = await m3u8ResponsePromise;
-      return {
-        url: m3u8Response.url(),
-        fetchedAtMs: Date.now()
-      };
+      return await buildResult(page, m3u8Response.url(), liveUrl);
     } catch {
       // Fall back to playlist.js parsing below.
     }
@@ -125,10 +141,7 @@ export const fetchStreamUrl = async (channel: Channel): Promise<StreamFetchResul
       throw new Error("Failed to extract .m3u8 URL from playlist.js.");
     }
 
-    return {
-      url: m3u8Url,
-      fetchedAtMs: Date.now()
-    };
+    return await buildResult(page, m3u8Url, liveUrl);
   } finally {
     await browser.close();
   }

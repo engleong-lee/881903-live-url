@@ -24,6 +24,7 @@ Guidance for automated agents working in this repo.
 
 ### Run Server
 - Local dev server: `bun run server`
+- Radio relay (needs ffmpeg): `GET /radio/{903,881}.{mp3,aac}`
 
 ### Lint / Typecheck
 - TypeScript lint (typecheck): `bun run lint:ts`

@@ -54,6 +54,14 @@ Endpoints:
 - `GET /live/881` Redirects to the current `.m3u8` for channel 881.
 - `GET /live/903?format=json` Returns JSON `{ channel, url, cached, fetchedAtMs, expiresAtMs }`.
 - `GET /live/881?format=json` Returns JSON `{ channel, url, cached, fetchedAtMs, expiresAtMs }`.
+- `GET /radio/903.mp3`, `/radio/881.mp3` Plain MP3 audio stream (128 kbps) relayed by the server. Use in any radio app.
+- `GET /radio/903.aac`, `/radio/881.aac` Plain AAC stream (original quality, no re-encode).
+
+Radio relay (requires `ffmpeg`):
+
+- The server fetches the stream with its cookies and relays audio via `ffmpeg`, so the listener never touches 881903.com (avoids IP-bound tokens and cookies).
+- Output is paced at real-time (`-readrate 1`) so players don't time out between ~12s HLS segments.
+- If the upstream ends, the token is refreshed and `ffmpeg` restarts (max 5/min).
 
 Caching:
 

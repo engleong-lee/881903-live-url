@@ -3,9 +3,7 @@ import { fetchStreamUrl, type StreamFetchResult } from "./stream-service.js";
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 
-export type CacheEntry = {
-  url: string;
-  fetchedAtMs: number;
+export type CacheEntry = StreamFetchResult & {
   expiresAtMs: number;
   cached: boolean;
 };
@@ -15,8 +13,7 @@ const inflight = new Map<Channel, Promise<CacheEntry>>();
 
 const buildEntry = (result: StreamFetchResult, cached: boolean): CacheEntry => {
   return {
-    url: result.url,
-    fetchedAtMs: result.fetchedAtMs,
+    ...result,
     expiresAtMs: result.fetchedAtMs + CACHE_TTL_MS,
     cached
   };
@@ -34,6 +31,10 @@ export const getStreamCache = (channel: Channel): CacheEntry | null => {
 
 export const getStreamCacheEntry = (channel: Channel): CacheEntry | null => {
   return cache.get(channel) ?? null;
+};
+
+export const invalidateStreamCache = (channel: Channel) => {
+  cache.delete(channel);
 };
 
 export const getStreamUrlCached = async (channel: Channel): Promise<CacheEntry> => {
